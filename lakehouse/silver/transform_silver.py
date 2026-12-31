@@ -73,7 +73,7 @@ def transform_bronze_df(bronze_df: DataFrame, is_streaming: bool = True) -> Data
     """
     parsed_df = (
         bronze_df.withColumn("parsed", from_json(col("raw_payload"), EVENT_SCHEMA))
-        .filter(col("parsed").isNotNull())
+        .filter(col("parsed.event_id").isNotNull())
         .select("parsed.*", "ingested_at")
         .withColumn("event_timestamp", to_timestamp(col("timestamp")))
         .withColumn("event_date", to_date(col("event_timestamp")))
