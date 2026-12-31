@@ -1,0 +1,31 @@
+name: "Data PR FinOps Guard"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lakehouse/**"
+      - ".github/workflows/finops-guard.yml"
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  finops-guardrail:
+    name: "Shift-Left FinOps & Data Safety Gate"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run Data PR FinOps Guard
+        uses: mvsimao/data-pr-finops-guard@v0.1.0
+        with:
+          path: "lakehouse"
+          dialect: "spark"
+          fail-on: "blocker"
+          comment-pr: "true"
