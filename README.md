@@ -1,5 +1,7 @@
 # Real-Time Omnichannel Messaging Lakehouse (GCP & Medallion Architecture)
 
+[![Spark & Schema CI](https://github.com/mvsimao/realtime-messaging-lakehouse/actions/workflows/spark-tests.yml/badge.svg)](https://github.com/mvsimao/realtime-messaging-lakehouse/actions/workflows/spark-tests.yml)
+[![Terraform CI](https://github.com/mvsimao/realtime-messaging-lakehouse/actions/workflows/terraform-ci.yml/badge.svg)](https://github.com/mvsimao/realtime-messaging-lakehouse/actions/workflows/terraform-ci.yml)
 [![GCP](https://img.shields.io/badge/Google%20Cloud-GCS%20%7C%20PubSub%20%7C%20BigQuery-4285F4.svg?logo=google-cloud&logoColor=white)](https://cloud.google.com/)
 [![Terraform](https://img.shields.io/badge/Terraform-1.7+-7B42BC.svg?logo=terraform&logoColor=white)](https://www.terraform.io/)
 [![Apache Kafka](https://img.shields.io/badge/Kafka%20%2F%20Redpanda-Streaming-231F20.svg?logo=apache-kafka&logoColor=white)](https://redpanda.com/)

@@ -6,6 +6,7 @@ Computes high-value business aggregations from the Silver Layer:
 3. Omnichannel Delivery Funnel (Sent -> Delivered -> Read)
 """
 
+import os
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import (
     col,
@@ -104,11 +105,17 @@ def compute_delivery_funnel_mart(silver_df):
         )
         .withColumn(
             "delivery_rate_pct",
-            spark_round((col("total_delivered") / col("total_outbound_sent")) * 100, 2),
+            when(
+                col("total_outbound_sent") > 0,
+                spark_round((col("total_delivered") / col("total_outbound_sent")) * 100, 2),
+            ).otherwise(0.0),
         )
         .withColumn(
             "read_rate_pct",
-            spark_round((col("total_read") / col("total_delivered")) * 100, 2),
+            when(
+                col("total_delivered") > 0,
+                spark_round((col("total_read") / col("total_delivered")) * 100, 2),
+            ).otherwise(0.0),
         )
     )
 
@@ -137,4 +144,6 @@ def run_gold_aggregations(silver_path: str, gold_base_path: str):
 
 
 if __name__ == "__main__":
-    print("[*] Gold Layer aggregation module ready.")
+    silver_path = os.getenv("SILVER_DELTA_PATH", "./data/lakehouse/silver")
+    gold_path = os.getenv("GOLD_DELTA_PATH", "./data/lakehouse/gold")
+    run_gold_aggregations(silver_path, gold_path)

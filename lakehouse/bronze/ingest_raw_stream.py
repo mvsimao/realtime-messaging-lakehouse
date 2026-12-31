@@ -88,3 +88,10 @@ if __name__ == "__main__":
 
     print(f"Target Bronze Path: {bronze_path}")
     print(f"Kafka Source: {kafka_brokers} | Topic: {kafka_topic}")
+    query = stream_kafka_to_bronze(
+        bootstrap_servers=kafka_brokers,
+        topic=kafka_topic,
+        bronze_output_path=bronze_path,
+        checkpoint_location=checkpoint_path,
+    )
+    query.awaitTermination()

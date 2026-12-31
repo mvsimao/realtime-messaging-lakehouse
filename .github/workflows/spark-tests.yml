@@ -6,24 +6,32 @@ on:
     paths:
       - "streaming/**"
       - "lakehouse/**"
+      - "tests/**"
       - ".github/workflows/spark-tests.yml"
   pull_request:
     branches: [main]
     paths:
       - "streaming/**"
       - "lakehouse/**"
+      - "tests/**"
       - ".github/workflows/spark-tests.yml"
 
 jobs:
-  python-tests:
-    name: "Run Pipeline Unit Tests"
+  python-and-spark-tests:
+    name: "Run Schema & PySpark Medallion Tests"
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup Python
+      - name: Setup Java 17 (Required by PySpark)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -31,8 +39,8 @@ jobs:
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pydantic pytest python-dotenv
+          pip install pydantic pytest pytest-cov python-dotenv "pyspark>=3.5.0,<4.0.0"
 
-      - name: Run Schema & Event Generation Tests
+      - name: Run Schema & PySpark Medallion Unit Tests
         run: |
-          python -m pytest -v streaming/producer/test_schemas.py
+          PYTHONPATH=. python -m pytest -v --cov=streaming --cov=lakehouse --cov-report=term-missing streaming/producer/test_schemas.py tests/test_lakehouse_transforms.py

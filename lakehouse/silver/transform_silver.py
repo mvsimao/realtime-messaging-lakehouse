@@ -4,7 +4,8 @@ Parses raw JSON strings from Bronze, applies schema enforcement, deduplicates ev
 over a tumbling watermark window, and materializes trusted conversational records.
 """
 
-from pyspark.sql import SparkSession
+import os
+from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql.functions import (
     col,
     from_json,
@@ -65,39 +66,27 @@ def get_spark_session(app_name: str = "Silver-Sanitization") -> SparkSession:
     )
 
 
-def process_bronze_to_silver(
-    spark: SparkSession,
-    bronze_path: str,
-    silver_output_path: str,
-    checkpoint_location: str,
-):
+def transform_bronze_df(bronze_df: DataFrame, is_streaming: bool = True) -> DataFrame:
     """
-    Transforms Bronze raw records into cleaned, typed Silver Delta tables.
+    Parses raw JSON payloads against EVENT_SCHEMA, filters malformed records,
+    deduplicates by (event_id, event_timestamp), and flattens nested LLM telemetry.
     """
-    print(f"[*] Reading Bronze stream from: {bronze_path}")
-
-    # Read stream from Bronze Delta table
-    bronze_stream = (
-        spark.readStream.format("delta")
-        .load(bronze_path)
-    )
-
-    # Parse JSON payload against contract schema
     parsed_df = (
-        bronze_stream.withColumn("parsed", from_json(col("raw_payload"), EVENT_SCHEMA))
+        bronze_df.withColumn("parsed", from_json(col("raw_payload"), EVENT_SCHEMA))
+        .filter(col("parsed").isNotNull())
         .select("parsed.*", "ingested_at")
         .withColumn("event_timestamp", to_timestamp(col("timestamp")))
         .withColumn("event_date", to_date(col("event_timestamp")))
     )
 
-    # Apply 15-minute watermark and deduplicate late-arriving events
-    deduped_df = (
-        parsed_df.withWatermark("event_timestamp", "15 minutes")
-        .dropDuplicates(["event_id", "event_timestamp"])
-    )
+    if is_streaming:
+        deduped_df = parsed_df.withWatermark("event_timestamp", "15 minutes").dropDuplicates(
+            ["event_id", "event_timestamp"]
+        )
+    else:
+        deduped_df = parsed_df.dropDuplicates(["event_id", "event_timestamp"])
 
-    # Flatten nested LLM telemetry for query optimization
-    silver_df = deduped_df.select(
+    return deduped_df.select(
         col("event_id"),
         col("conversation_id"),
         col("channel"),
@@ -120,6 +109,21 @@ def process_bronze_to_silver(
         col("ingested_at"),
     )
 
+
+def process_bronze_to_silver(
+    spark: SparkSession,
+    bronze_path: str,
+    silver_output_path: str,
+    checkpoint_location: str,
+):
+    """
+    Transforms Bronze raw records into cleaned, typed Silver Delta tables.
+    """
+    print(f"[*] Reading Bronze stream from: {bronze_path}")
+
+    bronze_stream = spark.readStream.format("delta").load(bronze_path)
+    silver_df = transform_bronze_df(bronze_stream, is_streaming=True)
+
     # Materialize to Silver Delta table partitioned by channel and date
     query = (
         silver_df.writeStream.format("delta")
@@ -133,4 +137,10 @@ def process_bronze_to_silver(
 
 
 if __name__ == "__main__":
-    print("[*] Silver transform module ready for streaming pipeline execution.")
+    bronze_path = os.getenv("BRONZE_DELTA_PATH", "./data/lakehouse/bronze")
+    silver_path = os.getenv("SILVER_DELTA_PATH", "./data/lakehouse/silver")
+    checkpoint_path = os.getenv("SILVER_CHECKPOINT_PATH", "./data/checkpoints/silver")
+
+    spark = get_spark_session()
+    query = process_bronze_to_silver(spark, bronze_path, silver_path, checkpoint_path)
+    query.awaitTermination()
