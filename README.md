@@ -122,7 +122,7 @@ You can test and run this entire platform locally without incurring cloud costs 
 ### 2. Environment Setup
 ```bash
 # Clone repository
-git clone https://github.com/mksouzza/realtime-messaging-lakehouse.git
+git clone https://github.com/mvsimao/realtime-messaging-lakehouse.git
 cd realtime-messaging-lakehouse
 
 # Setup Python virtual environment
@@ -188,6 +188,6 @@ terraform apply
 
 This project is part of a comprehensive three-pillar Data Engineering portfolio:
 
-1. **[Real-Time Omnichannel Messaging Lakehouse](https://github.com/mksouzza/realtime-messaging-lakehouse)** (Current Project): Streaming, Medallion Lakehouse, PySpark, Delta Lake, and GCP Terraform.
-2. **[Commodities Data Warehouse & Analytics Platform](https://github.com/mksouzza/commodities-data-warehouse)**: Batch ELT, dimensional modeling, dbt-core, PostgreSQL, and Streamlit.
-3. **[Airflow Data Pipeline Orchestrator](https://github.com/mksouzza/airflow-data-orchestrator)**: Central workflow orchestration, TaskFlow API, failure alerts, SLA monitoring, and Astro CLI.
+1. **[Real-Time Omnichannel Messaging Lakehouse](https://github.com/mvsimao/realtime-messaging-lakehouse)** (Current Project): Streaming, Medallion Lakehouse, PySpark, Delta Lake, and GCP Terraform.
+2. **[Commodities Data Warehouse & Analytics Platform](https://github.com/mvsimao/commodities-data-warehouse)**: Batch ELT, dimensional modeling, dbt-core, PostgreSQL, and Streamlit.
+3. **[Airflow Data Pipeline Orchestrator](https://github.com/mvsimao/airflow-data-orchestrator)**: Central workflow orchestration, TaskFlow API, failure alerts, SLA monitoring, and Astro CLI.
