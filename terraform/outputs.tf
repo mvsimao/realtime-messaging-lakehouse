@@ -1,31 +1,41 @@
+output "bucket_names" {
+  description = "Map of Medallion layer names (bronze, silver, gold) to their GCS bucket names."
+  value       = module.medallion_storage.bucket_names
+}
+
 output "bronze_bucket_name" {
   description = "GCS bucket name for Bronze raw layer."
-  value       = google_storage_bucket.bronze_layer.name
+  value       = module.medallion_storage.bucket_names["bronze"]
 }
 
 output "silver_bucket_name" {
   description = "GCS bucket name for Silver sanitized layer."
-  value       = google_storage_bucket.silver_layer.name
+  value       = module.medallion_storage.bucket_names["silver"]
 }
 
 output "gold_bucket_name" {
   description = "GCS bucket name for Gold analytics layer."
-  value       = google_storage_bucket.gold_layer.name
+  value       = module.medallion_storage.bucket_names["gold"]
 }
 
 output "pubsub_topic_id" {
   description = "Google Cloud Pub/Sub topic ID for messaging event ingestion."
-  value       = google_pubsub_topic.messaging_events.id
+  value       = module.pubsub_ingestion.events_topic_id
+}
+
+output "pubsub_dlq_topic_id" {
+  description = "Google Cloud Pub/Sub Dead-Letter Queue topic ID."
+  value       = module.pubsub_ingestion.dlq_topic_id
 }
 
 output "pubsub_subscription_id" {
   description = "Subscription ID for real-time PySpark streaming consumers."
-  value       = google_pubsub_subscription.streaming_subscription.id
+  value       = module.pubsub_ingestion.streaming_subscription_id
 }
 
-output "bigquery_analytics_dataset" {
-  description = "BigQuery dataset ID for curated reporting."
-  value       = google_bigquery_dataset.messaging_analytics.dataset_id
+output "bigquery_dataset_ids" {
+  description = "Map of logical dataset names to provisioned BigQuery dataset IDs."
+  value       = module.bigquery_serving.dataset_ids
 }
 
 output "service_account_email" {

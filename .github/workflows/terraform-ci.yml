@@ -1,4 +1,4 @@
-name: "Terraform IaC Validation & Linting"
+name: "Terraform IaC Validation, Tests & Security Scan"
 
 on:
   push:
@@ -12,9 +12,12 @@ on:
       - "terraform/**"
       - ".github/workflows/terraform-ci.yml"
 
+permissions:
+  contents: read
+
 jobs:
   validate-terraform:
-    name: "Validate Terraform Modules"
+    name: "Format, Validate, Test & Security Scan"
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -27,13 +30,34 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.7.0
+          terraform_version: "1.10.5"
 
       - name: Check Terraform Formatting
-        run: terraform fmt -check
+        run: terraform fmt -check -recursive
 
       - name: Initialize Terraform
         run: terraform init -backend=false
 
       - name: Validate Terraform Syntax
         run: terraform validate
+
+      - name: Run Terraform Unit Tests (Mocked GCP Provider)
+        run: terraform test
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: latest
+
+      - name: Run TFLint
+        run: |
+          tflint --init
+          tflint --recursive
+
+      - name: Run Trivy IaC Security Scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: ./terraform
+          exit-code: "1"
+          severity: HIGH,CRITICAL

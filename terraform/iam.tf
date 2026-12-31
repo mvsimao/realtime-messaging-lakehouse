@@ -5,47 +5,20 @@ resource "google_service_account" "lakehouse_sa" {
   description  = "Identity used by PySpark, Pub/Sub, and Dataproc workloads to access GCS and BigQuery."
 }
 
-# Grant GCS Object Admin on Lakehouse Buckets
-resource "google_storage_bucket_iam_member" "bronze_writer" {
-  bucket = google_storage_bucket.bronze_layer.name
-  role   = "roles/storage.objectAdmin"
+# Scoped bucket-level object access across Medallion layers (for_each)
+resource "google_storage_bucket_iam_member" "medallion_writer" {
+  for_each = module.medallion_storage.bucket_names
+
+  bucket = each.value
+  role   = "roles/storage.objectUser"
   member = "serviceAccount:${google_service_account.lakehouse_sa.email}"
 }
 
-resource "google_storage_bucket_iam_member" "silver_writer" {
-  bucket = google_storage_bucket.silver_layer.name
-  role   = "roles/storage.objectAdmin"
-  member = "serviceAccount:${google_service_account.lakehouse_sa.email}"
-}
+# Scoped project-level roles for Pub/Sub and BigQuery execution (for_each)
+resource "google_project_iam_member" "pipeline_roles" {
+  for_each = local.pipeline_project_roles
 
-resource "google_storage_bucket_iam_member" "gold_writer" {
-  bucket = google_storage_bucket.gold_layer.name
-  role   = "roles/storage.objectAdmin"
-  member = "serviceAccount:${google_service_account.lakehouse_sa.email}"
-}
-
-# Grant Pub/Sub Subscriber & Publisher
-resource "google_project_iam_member" "pubsub_subscriber" {
   project = var.project_id
-  role    = "roles/pubsub.subscriber"
-  member  = "serviceAccount:${google_service_account.lakehouse_sa.email}"
-}
-
-resource "google_project_iam_member" "pubsub_publisher" {
-  project = var.project_id
-  role    = "roles/pubsub.publisher"
-  member  = "serviceAccount:${google_service_account.lakehouse_sa.email}"
-}
-
-# Grant BigQuery Data Editor
-resource "google_project_iam_member" "bq_editor" {
-  project = var.project_id
-  role    = "roles/bigquery.dataEditor"
-  member  = "serviceAccount:${google_service_account.lakehouse_sa.email}"
-}
-
-resource "google_project_iam_member" "bq_job_user" {
-  project = var.project_id
-  role    = "roles/bigquery.jobUser"
+  role    = each.value
   member  = "serviceAccount:${google_service_account.lakehouse_sa.email}"
 }
