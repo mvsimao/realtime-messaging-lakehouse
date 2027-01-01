@@ -130,15 +130,33 @@ def run_gold_aggregations(silver_path: str, gold_base_path: str):
 
     print("[*] Computing Gold Mart: Bot Performance...")
     bot_mart = compute_bot_performance_mart(silver_df)
-    bot_mart.write.format("delta").mode("overwrite").save(f"{gold_base_path}/mart_bot_performance")
+    (
+        bot_mart.write.format("delta")
+        .mode("overwrite")
+        .option("partitionOverwriteMode", "dynamic")
+        .partitionBy("event_date")
+        .save(f"{gold_base_path}/mart_bot_performance")
+    )
 
     print("[*] Computing Gold Mart: LLM Latency & Cost...")
     llm_mart = compute_llm_cost_and_latency_mart(silver_df)
-    llm_mart.write.format("delta").mode("overwrite").save(f"{gold_base_path}/mart_llm_cost")
+    (
+        llm_mart.write.format("delta")
+        .mode("overwrite")
+        .option("partitionOverwriteMode", "dynamic")
+        .partitionBy("event_date")
+        .save(f"{gold_base_path}/mart_llm_cost")
+    )
 
     print("[*] Computing Gold Mart: Delivery Funnel...")
     funnel_mart = compute_delivery_funnel_mart(silver_df)
-    funnel_mart.write.format("delta").mode("overwrite").save(f"{gold_base_path}/mart_delivery_funnel")
+    (
+        funnel_mart.write.format("delta")
+        .mode("overwrite")
+        .option("partitionOverwriteMode", "dynamic")
+        .partitionBy("event_date")
+        .save(f"{gold_base_path}/mart_delivery_funnel")
+    )
 
     print("[*] Gold Layer materialization completed successfully.")
 
